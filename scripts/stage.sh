@@ -3,7 +3,7 @@
 #   upstream/app            pristine resources/app extracted from Qobuz_Installer.exe
 #   native/                 Linux juce.node replacement (miniaudio, N-API)
 #   vendor/node_sqlite3.node  sqlite3 5.1.7 napi-v6 linux-x64 prebuild
-#   patches/apply.js        source patches for main-win32.js
+#   patches/apply.js        source patches for main-win32.js and the UI bundle
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$ROOT/dist/stage/app"
@@ -24,5 +24,5 @@ install -m 0755 "$ROOT/vendor/node_sqlite3.node" \
 find "$STAGE/node_modules" -type f \( -name '*.dll' -o -name '*.exe' \) -delete
 
 # JS patches
-node "$ROOT/patches/apply.js" "$STAGE/main-win32.js"
+node "$ROOT/patches/apply.js" "$STAGE"
 echo "staged: $STAGE"

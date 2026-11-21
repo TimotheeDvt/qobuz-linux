@@ -1,7 +1,9 @@
-// Patches for main-win32.js (Qobuz 8.3.0-b028), matched against the minified
-// bundle. Each `find` must occur exactly `count` (default 1) times, so a
-// Qobuz update that moves this code fails the build instead of silently
-// producing a broken app.
+// Patches for Qobuz 8.3.0-b028, matched against the minified bundles. Each
+// `find` must occur exactly `count` (default 1) times, so a Qobuz update that
+// moves this code fails the build instead of silently producing a broken app.
+// `file` is relative to the app dir; default is the Electron main bundle.
+const UI_BUNDLE = 'node_modules/@qobuz/qobuz-dwp-ui/dist/bundle.js';
+
 module.exports = [
   {
     // Window-controls overlay: the shared code has a "linux" layout, but the
@@ -81,5 +83,46 @@ module.exports = [
     name: 'skip first-run UI download window',
     find: 'then((()=>{if(e){const e=new m.BrowserWindow({show:!0,frame:!1,width:430',
     replace: 'then((()=>{if(!1){const e=new m.BrowserWindow({show:!0,frame:!1,width:430',
+  },
+  {
+    // Full-screen player has no like button. Add the same TrackFavorite heart
+    // the bottom player bar uses (same add/remove actions), between the title
+    // and the "more" menu. qbzReq captures webpack's require because the
+    // component's own `r` parameter (renderTrackMenu) shadows it.
+    name: 'like button in full-screen player',
+    file: UI_BUNDLE,
+    find:
+      'const l=({id:e,title:t,renderTrackMenu:r,actionTitle:a,container:l,onClick:u},c)=>s.default.createElement("div",{className:"FullPlayer__title",onClick:u},' +
+      's.default.createElement(n.default,{id:e},s.default.createElement("div",{className:"FullPlayer__title-name"},t)),',
+    replace:
+      'const qbzReq=r,qbzFav=({id:e})=>{' +
+        'const H=qbzReq(84377),S=qbzReq(4869),F=qbzReq(74054),T=qbzReq(32829).default,TF=qbzReq(97957).default,' +
+          'C=qbzReq(35840).AppContainerEnum,E=qbzReq(83942).AppEntityTypeEnum,' +
+          'n=Number(e),d=H.useAppDispatch(),f=H.useAppSelector((t=>!!n&&S.isTrackFavorite(t,n))),' +
+          'x=T(f?"entity.misc.removeFromFavorites":"entity.misc.addToFavorites");' +
+        'return s.default.createElement("span",{style:{display:"flex",alignItems:"center",flexShrink:0,marginLeft:"20px"},onClick:t=>t.stopPropagation()},' +
+          's.default.createElement("style",null,".FullPlayer .FullPlayer__title__favorite.ButtonFavorite--isActive svg{fill:#ffcb74}"),' +
+          's.default.createElement(TF,{className:"FullPlayer__title",title:x,tooltip:x,tooltipPlacement:"top",isFavorited:f,' +
+            'callback:()=>d(f?F.removeTrackFromFavorite({id:n}):F.addTrackToFavorite({origin:{type:E.GROUP_OF_TRACKS,' +
+              'id:C.FULL_PLAYER_COMPONENT,from:C.FULL_PLAYER_COMPONENT},id:n}))}))},' +
+      'l=({id:e,title:t,renderTrackMenu:r,actionTitle:a,container:l,onClick:u},c)=>s.default.createElement("div",{className:"FullPlayer__title",onClick:u},' +
+      's.default.createElement(n.default,{id:e},s.default.createElement("div",{className:"FullPlayer__title-name"},t)),' +
+      's.default.createElement(qbzFav,{id:e}),',
+  },
+  {
+    // Escape closes the full-screen player (same action as its close button).
+    // Hooked next to the existing "close on navigation" effect in the
+    // container, which is only mounted while the player isn't CLOSED. Ignored
+    // while typing in a text field or if something else already handled it.
+    name: 'escape closes full-screen player',
+    file: UI_BUNDLE,
+    find: '(0,g.useEffect)((()=>{a===d.FullPlayerOpeningStatusEnum.OPENED&&e((0,f.closeFullPlayer)())}),[e,w]);',
+    replace:
+      '(0,g.useEffect)((()=>{a===d.FullPlayerOpeningStatusEnum.OPENED&&e((0,f.closeFullPlayer)())}),[e,w]);' +
+      '(0,g.useEffect)((()=>{if(a!==d.FullPlayerOpeningStatusEnum.OPENED)return;' +
+        'const h=t=>{if("Escape"!==t.key||t.defaultPrevented||t.repeat)return;' +
+          'const x=t.target;if(x&&(x.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(x.tagName)))return;' +
+          't.preventDefault(),e((0,f.closeFullPlayer)())};' +
+        'return document.addEventListener("keydown",h),()=>document.removeEventListener("keydown",h)}),[a,e]);',
   },
 ];
