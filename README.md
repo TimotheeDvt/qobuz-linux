@@ -48,7 +48,8 @@ Uninstall: `./uninstall.sh` (add `--purge` to also remove settings/login in `~/.
 ## Troubleshooting
 
 - Audio engine debug logging: `QOBUZ_AUDIO_DEBUG=1 qobuz`
-- App log: `~/.config/Qobuz/logs/rapport_qobuz0.txt`
+- App log: `~/.config/Qobuz/logs/rapport_qobuz0.txt` (MPRIS messages are prefixed `[MPRIS]`)
+- Media keys: with MPRIS active, media keys are handled by your desktop via MPRIS (the app no longer grabs them itself). If the session bus isn't reachable, the app falls back to its own X11 key grabs.
 
 ## What was changed
 
@@ -63,6 +64,7 @@ Uninstall: `./uninstall.sh` (add `--purge` to also remove settings/login in `~/.
 | Tray icon loaded from `.ico` (blank on Linux) | 1024px PNG scaled to 32px, "Qobuz" tooltip |
 | No window icon (generic taskbar icon) | PNG scaled to 256px (1024px overflows X11's `_NET_WM_ICON`) |
 | Close button destroys the window and quits | close hides to tray; tray click or relaunching restores; tray "Quit" (or system shutdown) really quits |
+| Media-controls module (empty stub on Windows; nothing tells the desktop what's playing because Chromium never sees the audio) | `shims/mpris.js`: MPRIS service `org.mpris.MediaPlayer2.qobuz` with title/artist/album/cover, play state, position and seeking, so desktop media widgets, lock screen, `playerctl` and media keys work. Controls go through the app's own player actions. Uses a small built-in D-Bus client (`shims/dbus.js`), no extra dependencies |
 | Login opened in system browser, `qobuzapp://` redirect handed back by the OS | sign-in opens in an in-app window; the `qobuzapp://` redirect is caught there and delivered via the app's own `open-url` channel (works even if another app, e.g. the qbz Flatpak, owns the scheme) |
 
 Patches live in `patches/patches.js`; each must match the minified bundle

@@ -4,6 +4,7 @@
 #   native/                 Linux juce.node replacement (miniaudio, N-API)
 #   vendor/node_sqlite3.node  sqlite3 5.1.7 napi-v6 linux-x64 prebuild
 #   patches/apply.js        source patches for main-win32.js and the UI bundle
+#   shims/                  Linux-only JS modules the patches load (MPRIS)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STAGE="$ROOT/dist/stage/app"
@@ -22,6 +23,10 @@ install -m 0755 "$ROOT/vendor/node_sqlite3.node" \
   "$STAGE/node_modules/sqlite3/build/Release/node_sqlite3.node"
 # drop leftover Windows binaries from node_modules (none are loaded on Linux)
 find "$STAGE/node_modules" -type f \( -name '*.dll' -o -name '*.exe' \) -delete
+
+# Linux-only JS modules loaded by the patched bundle (MPRIS)
+install -d "$STAGE/linux"
+install -m 0644 "$ROOT"/shims/*.js "$STAGE/linux/"
 
 # JS patches
 node "$ROOT/patches/apply.js" "$STAGE"

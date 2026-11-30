@@ -125,4 +125,31 @@ module.exports = [
           't.preventDefault(),e((0,f.closeFullPlayer)())};' +
         'return document.addEventListener("keydown",h),()=>document.removeEventListener("keydown",h)}),[a,e]);',
   },
+  {
+    // MPRIS: the main process reports now-playing through a media-controls
+    // module (init / setInfo / reset) that is an empty stub in the Windows
+    // build. Replace it with shims/mpris.js (staged as linux/mpris.js), handing
+    // it lazy accessors to the Qobuz modules it needs. 84157 electron, 21032
+    // player, 40879 media-key actions, 61176 main window, 49569 global media
+    // keys, 53393 app log.
+    name: 'MPRIS now-playing service',
+    find: '80725:e=>{"use strict";e.exports=class{static init(){}static setInfo(e){}static reset(e){}}}',
+    replace:
+      '80725:(e,a,i)=>{"use strict";const d=x=>x&&x.__esModule&&x.default?x.default:x;' +
+      'e.exports=require(__dirname+"/linux/mpris.js")({electron:()=>i(84157),player:()=>i(21032).playerEvents,' +
+        'actions:()=>i(40879),main:()=>i(61176).main,mediaKeys:()=>i(49569),' +
+        'log:m=>d(i(53393)).writeLogMessage(m)})}',
+  },
+  {
+    // MPRIS controls arrive as "media-controls" IPC like the media keys, but
+    // the renderer only handled toggle/next/previous. Add explicit play and
+    // pause, and {seekMs} through the same action as the seek bar.
+    name: 'media-controls play/pause/seek',
+    file: UI_BUNDLE,
+    find: 't===f.MEDIA_CONTROLS.PREVIOUS&&e((0,c.previous)({clickCount:1}))}',
+    replace:
+      't===f.MEDIA_CONTROLS.PREVIOUS?e((0,c.previous)({clickCount:1})):' +
+      't===f.MEDIA_CONTROLS.PLAY?e((0,c.play)()):t===f.MEDIA_CONTROLS.PAUSE?e((0,c.pause)()):' +
+      't&&"number"==typeof t.seekMs&&e((0,c.setCurrentTrackPosition)({position:t.seekMs}))}',
+  },
 ];
